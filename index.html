@@ -46,9 +46,40 @@
       article p{font-size:15px}
     }
     @media print{main{width:100%}header{padding:24px 0 40px}article{break-inside:avoid}}
-  </style>
+  [hidden]{display:none!important}
+#metrics{background:#f5f8fb;border-bottom:1px solid #e6edf5;color:#455c73;font-size:13px;line-height:1.45}
+#metrics .inner{width:min(1010px,86%);display:flex;align-items:center;justify-content:space-between;margin:auto;padding:10px 0;gap:12px}
+#metrics .inner div{display:flex;gap:16px;white-space:nowrap}
+button{font:inherit;cursor:pointer;color:var(--blue);border:none;background:none;padding:0;text-decoration:underline;text-underline-offset:3px}
+#policy{width:min(92%,560px);max-height:88dvh;color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:28px;font-size:15px}
+#policy::backdrop{background:rgb(10 35 60/.35)}
+#policy h2{font-size:32px}
+#policy p{margin:15px 0}
+#policy .close{float:right;font-size:26px;line-height:1;text-decoration:none}
+#policy button:not(.close){display:block;margin-top:10px}
+@media(max-width:740px){#metrics .inner{width:87.5%;display:block;padding:8px 0}#metrics .inner div{margin-top:4px}header{padding-top:32px}}
+@media print{#metrics,#policy{display:none}}
+</style>
 </head>
 <body>
+<aside id="metrics" aria-label="Site privacy" hidden>
+  <div class="inner">
+    <span id="notice" role="status">This site automatically logs your IP, approximate location, device and visit activity for 7 days.</span>
+    <div><button id="privacy">Privacy</button><button id="optout">Opt out</button></div>
+  </div>
+</aside>
+<dialog id="policy" aria-labelledby="policy-title">
+ <form method="dialog"><button aria-label="Close" class="close">×</button></form>
+ <h2 id="policy-title">Privacy</h2>
+ <p>Hongyang He uses Cloudflare to measure visits to this page, understand which papers interest readers and detect unusual traffic.</p>
+ <p>Each page load automatically records the time, public IP address, approximate city and region, timezone, rounded location, network and connection details, referring domain, language, estimated device type, browser, operating system and signs of automation. No GPS data is requested.</p>
+ <p>While the page is open, it reports visible time and click counts for the two paper titles. It does not use tracking cookies or a persistent visitor ID. The dashboard shows individual visits for 7 days. An hourly job removes expired records. Daily totals are kept for 30 days. Hosting providers may retain their own service logs.</p>
+ <p>Opting out saves a preference in this browser and requests deletion of this visit. This site respects Global Privacy Control and Do Not Track. You can also delete this visit before leaving or refreshing.</p>
+ <p id="result" role="status"></p>
+ <button id="erase" hidden>Delete this visit</button>
+ <button id="restore" hidden>Resume analytics on next visit</button>
+</dialog>
+
   <main>
     <header>
       <div>
@@ -62,19 +93,114 @@
       <article>
         <div class="venue">AAAI 2027<small>Accepted</small></div>
         <div>
-          <h3><a href="https://arxiv.org/abs/2612.07278">SwiftCrafter: <span style="white-space:nowrap">Convergence-Aware</span> Token Routing for Efficient <span style="white-space:nowrap">LiDAR-Guided</span> Driving Scene Reconstruction&nbsp;<span class="title-link"><svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a></h3>
+          <h3><a data-paper="swiftcrafter" href="https://arxiv.org/abs/2612.07278">SwiftCrafter: <span style="white-space:nowrap">Convergence-Aware</span> Token Routing for Efficient <span style="white-space:nowrap">LiDAR-Guided</span> Driving Scene Reconstruction&nbsp;<span class="title-link"><svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a></h3>
           <p>Joint work with Zheng Fang, Daizong Liu, Ruohan Zhang, and colleagues.</p>
         </div>
       </article>
       <article>
         <div class="venue">ICLR 2027<small>Accepted</small></div>
         <div>
-          <h3><a href="https://openreview.net/forum?id=w5TxyzfYog">MoE4D: Mixture of <span style="white-space:nowrap">Spatio-Temporal</span> Experts with <span style="white-space:nowrap">Frequency-Modulated</span> Router for LiDAR Novel View Synthesis&nbsp;<span class="title-link"><svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a></h3>
+          <h3><a data-paper="moe4d" href="https://openreview.net/forum?id=w5TxyzfYog">MoE4D: Mixture of <span style="white-space:nowrap">Spatio-Temporal</span> Experts with <span style="white-space:nowrap">Frequency-Modulated</span> Router for LiDAR Novel View Synthesis&nbsp;<span class="title-link"><svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a></h3>
           <p>Joint work with <a href="https://openreview.net/profile?id=~Jiuming_Liu1">Jiuming Liu</a>.</p>
         </div>
       </article>
     </section>
   </main>
+<script>
+(()=>{
+  const endpoint='https://hongyang-he-analytics.academic-api.workers.dev';
+  const $=id=>document.getElementById(id);
+  if(location.origin!=='https://hohongyaung-droid.github.io'||window.top!==window.self||!crypto.randomUUID)return;
+  const pref='hh:analytics:off';
+  const read=()=>{try{return localStorage.getItem(pref)==='1'}catch{return true}};
+  const paused=()=>navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';
+  const show=s=>{$('notice').textContent=s};
+  const result=s=>{$('result').textContent=s};
+  $('metrics').hidden=false;
+  $('privacy').onclick=()=>$('policy').showModal();
+  $('restore').onclick=()=>{
+    try{
+      localStorage.removeItem(pref);
+      $('restore').hidden=true;
+      show('Analytics will resume on your next visit.');
+      result('Analytics will resume on your next visit.');
+    }catch{result('Your browser blocked this change.')}
+  };
+  if(paused()||read()){
+    const msg=paused()?'Analytics is off in line with your browser privacy signal.':'Analytics is off in this browser.';
+    show(msg);result(msg);$('optout').hidden=true;$('restore').hidden=paused();return;
+  }
+  const receipt=crypto.randomUUID();
+  let ref='';
+  try{
+    const u=new URL(document.referrer);
+    if(['http:','https:'].includes(u.protocol)&&u.origin!==location.origin)ref=u.hostname;
+  }catch{}
+  async function post(path,values={}){
+    const res=await fetch(endpoint+'/api/'+path,{method:'POST',mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({receipt,...values}),signal:AbortSignal.timeout(12000)});
+    if(res.status===204)return true;
+    if(res.status===200&&(await res.json()).skipped)return false;
+    throw Error('Analytics unavailable');
+  }
+  let enabled=true,removed=false,sent=false,visible=document.hidden?null:performance.now(),elapsed=0,last='';
+  const counts={swiftcrafter:0,moe4d:0};
+  const ready=post('visit',{event:'pageview',ref}).then(recorded=>{
+    if(!recorded){
+      enabled=false;removed=true;
+      show('Analytics is off in line with your browser privacy signal.');
+      $('optout').hidden=true;return;
+    }
+    sent=true;result('This visit was recorded.');$('erase').hidden=false;
+  }).catch(()=>{enabled=false;result('Recording could not be confirmed. You may still request deletion.');$('erase').hidden=false});
+  async function send(){
+    if(!enabled)return;
+    if(!sent)await ready;
+    if(!enabled||!sent||paused()||read())return;
+    const seconds=Math.min(86400,Math.floor((elapsed+(visible===null?0:performance.now()-visible))/1000));
+    const values={seconds,...counts};
+    if(last===JSON.stringify(values))return;
+    last=JSON.stringify(values);
+    try{await post('activity',values)}catch{last=''}
+  }
+  function hide(){
+    if(visible!==null){elapsed+=performance.now()-visible;visible=null}
+    send();
+  }
+  function resume(){if(visible===null&&!document.hidden)visible=performance.now()}
+  for(const link of document.querySelectorAll('a[data-paper]')){
+    const count=()=>{if(!enabled)return;const k=link.dataset.paper;counts[k]=Math.min(999,counts[k]+1);send()};
+    link.addEventListener('click',count);
+    link.addEventListener('auxclick',e=>{if(e.button===1)count()});
+  }
+  document.addEventListener('visibilitychange',()=>document.hidden?hide():resume());
+  addEventListener('pagehide',hide);
+  addEventListener('pageshow',resume);
+  for(const delay of [15000,60000,300000])setTimeout(()=>{if(!document.hidden)send()},delay);
+  async function erase(opt=false){
+    enabled=false;$('erase').disabled=true;$('optout').disabled=true;
+    let saved=read();
+    if(opt){
+      try{localStorage.setItem(pref,'1');saved=true}catch{saved=false}
+      show('Turning off analytics and deleting this visit…');
+    }
+    await ready;
+    if(!removed){
+      try{removed=await post('forget')}catch{}
+    }
+    const msg=removed?'This visit has been deleted.':'Deletion could not be confirmed. Retry under Privacy.';
+    result(msg);
+    if(opt||saved)show((saved?'Analytics is off. ':'Unable to save your preference. ')+msg);
+    else show(msg+' Analytics will resume on your next visit.');
+    $('erase').hidden=removed;$('erase').disabled=false;$('optout').hidden=saved;
+    $('optout').disabled=false;$('restore').hidden=!saved;
+  }
+  $('erase').onclick=()=>erase(false);
+  $('optout').onclick=()=>erase(true);
+  addEventListener('storage',e=>{if(e.key===pref&&e.newValue==='1'){enabled=false;show('Analytics is off in this browser.');$('optout').hidden=true;$('restore').hidden=false}});
+})();
+
+</script>
 </body>
 </html>
 
